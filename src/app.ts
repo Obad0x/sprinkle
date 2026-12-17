@@ -1,6 +1,7 @@
 import express, { type Express } from "express";
 import { errorHandler } from "./middleware/errorHandler";
 import { requestLogger } from "./middleware/requestLogger";
+import { imagesRouter } from "./routes/images";
 import { uploadsRouter } from "./routes/uploads";
 
 export function createApp(): Express {
@@ -14,6 +15,7 @@ export function createApp(): Express {
   });
 
   app.use(uploadsRouter);
+  app.use(imagesRouter);
 
   app.use(errorHandler);
 

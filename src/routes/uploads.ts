@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { z } from "zod";
-import { ValidationError } from "../errors/validationError";
 import {
   ALLOWED_CONTENT_TYPES,
   MAX_PART_NUMBER,
@@ -11,6 +10,7 @@ import {
   getPartUploadUrl,
   listUploadedParts,
 } from "../services/uploadService";
+import { parse } from "../validation";
 
 const partNumberSchema = z.number().int().min(1).max(MAX_PART_NUMBER);
 
@@ -43,19 +43,6 @@ const completeUploadSchema = z.object({
     )
     .min(1),
 });
-
-function parse<T>(schema: z.ZodType<T>, input: unknown): T {
-  const result = schema.safeParse(input);
-
-  if (!result.success) {
-    const problems = result.error.issues
-      .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
-      .join("; ");
-    throw new ValidationError(problems);
-  }
-
-  return result.data;
-}
 
 export const uploadsRouter = Router();
 
