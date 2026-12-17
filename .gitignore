@@ -14,3 +14,10 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# terraform
+infra/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
