@@ -5,6 +5,7 @@ const envSchema = z.object({
   AWS_REGION: z.string().min(1),
   S3_BUCKET: z.string().min(1),
   S3_ENDPOINT: z.url().optional(),
+  REDIS_URL: z.url().default("redis://localhost:6379"),
 });
 
 export type Config = z.infer<typeof envSchema>;

@@ -3,6 +3,7 @@ import { errorHandler } from "./middleware/errorHandler";
 import { requestLogger } from "./middleware/requestLogger";
 import { imagesRouter } from "./routes/images";
 import { uploadsRouter } from "./routes/uploads";
+import { videosRouter } from "./routes/videos";
 
 export function createApp(): Express {
   const app = express();
@@ -16,6 +17,7 @@ export function createApp(): Express {
 
   app.use(uploadsRouter);
   app.use(imagesRouter);
+  app.use(videosRouter);
 
   app.use(errorHandler);
 

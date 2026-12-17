@@ -22,3 +22,13 @@ USER node
 EXPOSE 3000
 
 CMD ["node", "dist/server.js"]
+
+FROM runtime AS worker
+
+USER root
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ffmpeg \
+  && rm -rf /var/lib/apt/lists/*
+USER node
+
+CMD ["node", "dist/worker.js"]
