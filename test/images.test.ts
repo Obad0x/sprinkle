@@ -49,10 +49,12 @@ describe("GET /images/*key", () => {
     respondWith(await pngFixture(40, 30));
 
     const avif = await request(app)
-      .get("/images/photo.png")
+      .get("/images/uploads/photo.png")
       .set("Accept", "image/avif,image/webp,*/*");
-    const webp = await request(app).get("/images/photo.png").set("Accept", "image/webp,*/*");
-    const jpeg = await request(app).get("/images/photo.png").set("Accept", "image/png");
+    const webp = await request(app)
+      .get("/images/uploads/photo.png")
+      .set("Accept", "image/webp,*/*");
+    const jpeg = await request(app).get("/images/uploads/photo.png").set("Accept", "image/png");
 
     expect(avif.headers["content-type"]).toBe("image/avif");
     expect(webp.headers["content-type"]).toBe("image/webp");
@@ -63,7 +65,7 @@ describe("GET /images/*key", () => {
     respondWith(await pngFixture(40, 30));
 
     const response = await request(app)
-      .get("/images/photo.png?format=png")
+      .get("/images/uploads/photo.png?format=png")
       .set("Accept", "image/webp");
 
     expect(response.status).toBe(200);
@@ -79,7 +81,7 @@ describe("GET /images/*key", () => {
       .toBuffer();
     respondWith(rotated);
 
-    const response = await request(app).get("/images/rotated.jpg?format=jpeg");
+    const response = await request(app).get("/images/uploads/rotated.jpg?format=jpeg");
 
     expect(response.status).toBe(200);
     const metadata = await sharp(response.body as Buffer).metadata();
@@ -93,7 +95,7 @@ describe("GET /images/*key", () => {
     respondWith(await pngFixture(1200, 800));
 
     const response = await request(app).get(
-      "/images/photo.png?w=100&h=50&fit=cover&crop=attention&format=jpeg",
+      "/images/uploads/photo.png?w=100&h=50&fit=cover&crop=attention&format=jpeg",
     );
 
     expect(response.status).toBe(200);
@@ -105,9 +107,9 @@ describe("GET /images/*key", () => {
   it("returns 304 when If-None-Match matches the ETag", async () => {
     respondWith(await pngFixture(40, 30));
 
-    const first = await request(app).get("/images/photo.png?w=20&format=webp");
+    const first = await request(app).get("/images/uploads/photo.png?w=20&format=webp");
     const second = await request(app)
-      .get("/images/photo.png?w=20&format=webp")
+      .get("/images/uploads/photo.png?w=20&format=webp")
       .set("If-None-Match", first.headers["etag"]);
 
     expect(second.status).toBe(304);
@@ -123,7 +125,7 @@ describe("GET /images/*key", () => {
       .toBuffer();
     respondWith(huge);
 
-    const response = await request(app).get("/images/huge.jpg?w=100&format=webp");
+    const response = await request(app).get("/images/uploads/huge.jpg?w=100&format=webp");
 
     expect(response.status).toBe(422);
     expect(response.body.error.code).toBe("IMAGE_TOO_LARGE");
@@ -132,14 +134,22 @@ describe("GET /images/*key", () => {
   it("returns 404 when the key does not exist", async () => {
     s3.on(GetObjectCommand).rejects(new NoSuchKey({ message: "missing", $metadata: {} }));
 
-    const response = await request(app).get("/images/missing.png");
+    const response = await request(app).get("/images/uploads/missing.png");
 
     expect(response.status).toBe(404);
     expect(response.body.error.code).toBe("NOT_FOUND");
   });
 
+  it("returns 404 for keys outside the uploads prefix without calling S3", async () => {
+    const response = await request(app).get("/images/private/secret.png");
+
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe("NOT_FOUND");
+    expect(s3.calls()).toHaveLength(0);
+  });
+
   it("rejects an invalid width before calling S3", async () => {
-    const response = await request(app).get("/images/photo.png?w=0");
+    const response = await request(app).get("/images/uploads/photo.png?w=0");
 
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
@@ -147,7 +157,7 @@ describe("GET /images/*key", () => {
   });
 
   it("rejects an unsupported format before calling S3", async () => {
-    const response = await request(app).get("/images/photo.png?format=bmp");
+    const response = await request(app).get("/images/uploads/photo.png?format=bmp");
 
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe("VALIDATION_ERROR");

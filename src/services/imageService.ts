@@ -6,6 +6,7 @@ import { getConfig } from "../config";
 import { ImageTooLargeError } from "../errors/imageTooLargeError";
 import { NotFoundError } from "../errors/notFoundError";
 import { getS3Client } from "./s3";
+import { UPLOAD_PREFIX } from "./uploadService";
 
 export const IMAGE_FORMATS = ["jpeg", "webp", "avif", "png"] as const;
 export type ImageFormat = (typeof IMAGE_FORMATS)[number];
@@ -85,7 +86,7 @@ function etagMatches(ifNoneMatch: string | undefined, etag: string): boolean {
 }
 
 function isPixelLimitError(error: unknown): boolean {
-  return error instanceof Error && error.message.includes("exceeds pixel limit");
+  return error instanceof Error && /pixel limit/i.test(error.message);
 }
 
 function waitForFirstOutput(image: Sharp): Promise<void> {
@@ -105,6 +106,11 @@ function waitForFirstOutput(image: Sharp): Promise<void> {
 }
 
 export async function getImage(key: string, options: ImageOptions): Promise<ImageResult> {
+  // Only keys created by the upload flow are served; never arbitrary bucket objects.
+  if (!key.startsWith(UPLOAD_PREFIX)) {
+    throw new NotFoundError("Image not found");
+  }
+
   const etag = buildEtag(key, options);
 
   if (etagMatches(options.ifNoneMatch, etag)) {

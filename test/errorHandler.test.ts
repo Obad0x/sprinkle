@@ -1,4 +1,4 @@
-import express, { type Express } from "express";
+import express, { type Express, type Request, type Response } from "express";
 import request from "supertest";
 import { NotFoundError } from "../src/errors/notFoundError";
 import { ValidationError } from "../src/errors/validationError";
@@ -46,5 +46,19 @@ describe("errorHandler", () => {
     expect(response.body).toEqual({
       error: { code: "INTERNAL_ERROR", message: "Something went wrong" },
     });
+  });
+
+  it("destroys the response when headers were already sent", () => {
+    const destroy = jest.fn();
+    const status = jest.fn();
+    const json = jest.fn();
+    const req = { originalUrl: "/images/photo.png" } as Request;
+    const res = { headersSent: true, destroy, status, json } as unknown as Response;
+
+    errorHandler(new Error("stream broke"), req, res, jest.fn());
+
+    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(status).not.toHaveBeenCalled();
+    expect(json).not.toHaveBeenCalled();
   });
 });

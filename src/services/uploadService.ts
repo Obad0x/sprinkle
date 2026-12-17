@@ -12,6 +12,7 @@ import { getConfig } from "../config";
 import { NotFoundError } from "../errors/notFoundError";
 import { getS3Client } from "./s3";
 
+export const UPLOAD_PREFIX = "uploads/";
 export const PART_SIZE_BYTES = 8 * 1024 * 1024;
 export const MAX_UPLOAD_BYTES = 500 * 1024 * 1024;
 export const MAX_PART_NUMBER = 10_000;
@@ -69,7 +70,7 @@ export async function createUpload(input: {
   size: number;
 }): Promise<CreatedUpload> {
   const { S3_BUCKET } = getConfig();
-  const key = `uploads/${randomUUID()}/${sanitiseFilename(input.filename)}`;
+  const key = `${UPLOAD_PREFIX}${randomUUID()}/${sanitiseFilename(input.filename)}`;
 
   const output = await getS3Client().send(
     new CreateMultipartUploadCommand({
