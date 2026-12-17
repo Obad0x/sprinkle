@@ -78,3 +78,13 @@ export async function getVideoJob(jobId: string): Promise<VideoJobState | undefi
 
   return { status: "queued", progress };
 }
+
+export async function closeVideoQueue(): Promise<void> {
+  if (!queue) {
+    return;
+  }
+
+  const current = queue;
+  queue = undefined;
+  await current.close();
+}
