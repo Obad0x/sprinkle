@@ -1,5 +1,6 @@
 import express, { type Express } from "express";
 import { getConfig } from "./config";
+import { NotFoundError } from "./errors/notFoundError";
 import { errorHandler } from "./middleware/errorHandler";
 import { createRateLimiter } from "./middleware/rateLimit";
 import { requestLogger } from "./middleware/requestLogger";
@@ -34,6 +35,9 @@ export function createApp(): Express {
   app.use(videosRouter);
   app.use(assetsRouter);
 
+  app.use((_req, _res, next) => {
+    next(new NotFoundError("Route not found"));
+  });
   app.use(errorHandler);
 
   return app;
