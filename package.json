@@ -28,6 +28,7 @@
     "@types/jest": "^30.0.0",
     "@types/node": "^20.19.43",
     "@types/supertest": "^7.2.1",
+    "aws-sdk-client-mock": "^4.1.0",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "jest": "^30.5.2",
@@ -43,6 +44,9 @@
     "testEnvironment": "node",
     "roots": [
       "<rootDir>/test"
+    ],
+    "setupFiles": [
+      "<rootDir>/test/env.ts"
     ]
   }
 }
