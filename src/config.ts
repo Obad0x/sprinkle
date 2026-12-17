@@ -9,6 +9,16 @@ const envSchema = z.object({
 
 export type Config = z.infer<typeof envSchema>;
 
+let cachedConfig: Config | undefined;
+
+export function getConfig(): Config {
+  if (!cachedConfig) {
+    cachedConfig = loadConfig();
+  }
+
+  return cachedConfig;
+}
+
 export function loadConfig(): Config {
   const parsed = envSchema.safeParse(process.env);
 

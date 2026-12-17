@@ -1,8 +1,8 @@
 import { createApp } from "./app";
-import { loadConfig } from "./config";
+import { getConfig } from "./config";
 import { logger } from "./logger";
 
-const config = loadConfig();
+const config = getConfig();
 const app = createApp();
 
 app.listen(config.PORT, () => {

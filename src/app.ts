@@ -1,6 +1,7 @@
 import express, { type Express } from "express";
 import { errorHandler } from "./middleware/errorHandler";
 import { requestLogger } from "./middleware/requestLogger";
+import { uploadsRouter } from "./routes/uploads";
 
 export function createApp(): Express {
   const app = express();
@@ -11,6 +12,8 @@ export function createApp(): Express {
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
+
+  app.use(uploadsRouter);
 
   app.use(errorHandler);
 
