@@ -163,4 +163,20 @@ describe("GET /images/*key", () => {
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
     expect(s3.calls()).toHaveLength(0);
   });
+
+  it("rejects unknown query parameters before calling S3", async () => {
+    const response = await request(app).get("/images/uploads/photo.png?widht=100");
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(s3.calls()).toHaveLength(0);
+  });
+
+  it("rejects traversal segments in the image key before calling S3", async () => {
+    const response = await request(app).get("/images/uploads/%2e%2e/secret.png");
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(s3.calls()).toHaveLength(0);
+  });
 });

@@ -10,39 +10,62 @@ import {
   getPartUploadUrl,
   listUploadedParts,
 } from "../services/uploadService";
-import { parse } from "../validation";
+import { isUploadKey, parse } from "../validation";
 
 const partNumberSchema = z.number().int().min(1).max(MAX_PART_NUMBER);
+const partNumberParamSchema = z.coerce.number().int().min(1).max(MAX_PART_NUMBER);
 
-const createUploadSchema = z.object({
-  filename: z.string().min(1).max(255),
-  contentType: z.enum(ALLOWED_CONTENT_TYPES),
-  size: z.number().int().min(1).max(MAX_UPLOAD_BYTES),
-});
+const uploadIdSchema = z
+  .string()
+  .min(1)
+  .max(2048)
+  .regex(/^[A-Za-z0-9._~+/=-]+$/, "uploadId contains invalid characters");
 
-const uploadParamsSchema = z.object({
-  uploadId: z.string().min(1),
-});
+const keySchema = z.string().refine(isUploadKey, "key must be a safe S3 key under uploads/");
 
-const partUrlParamsSchema = uploadParamsSchema.extend({
-  partNumber: z.coerce.number().int().min(1).max(MAX_PART_NUMBER),
-});
+const createUploadSchema = z
+  .object({
+    filename: z.string().min(1).max(255),
+    contentType: z.enum(ALLOWED_CONTENT_TYPES),
+    size: z.number().int().min(1).max(MAX_UPLOAD_BYTES),
+  })
+  .strict();
 
-const keyQuerySchema = z.object({
-  key: z.string().min(1),
-});
+const uploadParamsSchema = z.object({ uploadId: uploadIdSchema }).strict();
 
-const completeUploadSchema = z.object({
-  key: z.string().min(1),
-  parts: z
-    .array(
-      z.object({
-        partNumber: partNumberSchema,
-        etag: z.string().min(1),
-      }),
-    )
-    .min(1),
-});
+const partUrlParamsSchema = z
+  .object({
+    uploadId: uploadIdSchema,
+    partNumber: partNumberParamSchema,
+  })
+  .strict();
+
+const keyQuerySchema = z.object({ key: keySchema }).strict();
+
+const completeUploadSchema = z
+  .object({
+    key: keySchema,
+    parts: z
+      .array(
+        z
+          .object({
+            partNumber: partNumberSchema,
+            etag: z
+              .string()
+              .min(1)
+              .max(256)
+              .regex(/^[\x21-\x7e]+$/, "etag contains invalid characters"),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(MAX_PART_NUMBER)
+      .refine(
+        (parts) => new Set(parts.map((part) => part.partNumber)).size === parts.length,
+        "part numbers must be unique",
+      ),
+  })
+  .strict();
 
 export const uploadsRouter = Router();
 

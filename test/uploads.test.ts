@@ -38,6 +38,16 @@ describe("POST /uploads", () => {
     expect(s3.calls()).toHaveLength(0);
   });
 
+  it("rejects unknown body fields", async () => {
+    const response = await request(app)
+      .post("/uploads")
+      .send({ filename: "photo.png", contentType: "image/png", size: 1024, extra: true });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(s3.calls()).toHaveLength(0);
+  });
+
   it("creates an upload and returns the right number of parts for a given size", async () => {
     s3.on(CreateMultipartUploadCommand).resolves({ UploadId: "upload-1" });
 
@@ -118,6 +128,24 @@ describe("GET /uploads/:uploadId/parts", () => {
     expect(calls).toHaveLength(2);
     expect(calls[0].args[0].input.PartNumberMarker).toBeUndefined();
     expect(calls[1].args[0].input.PartNumberMarker).toBe("1");
+  });
+
+  it("rejects unsafe keys and upload ids before calling S3", async () => {
+    const traversal = await request(app)
+      .get("/uploads/upload-1/parts")
+      .query({ key: "uploads/../secret" });
+    const outsideUploads = await request(app)
+      .get("/uploads/upload-1/parts")
+      .query({ key: "videos/job-1/master.m3u8" });
+    const badUploadId = await request(app)
+      .get("/uploads/bad%20id/parts")
+      .query({ key: "uploads/abc/photo.jpg" });
+
+    expect(traversal.status).toBe(400);
+    expect(outsideUploads.status).toBe(400);
+    expect(badUploadId.status).toBe(400);
+    expect(traversal.body.error.code).toBe("VALIDATION_ERROR");
+    expect(s3.calls()).toHaveLength(0);
   });
 
   it("returns 404 when the upload does not exist", async () => {

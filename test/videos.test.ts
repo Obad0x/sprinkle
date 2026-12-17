@@ -41,6 +41,18 @@ describe("POST /videos", () => {
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
     expect(enqueueMock).not.toHaveBeenCalled();
   });
+
+  it("rejects traversal keys and unknown fields", async () => {
+    const traversal = await request(app).post("/videos").send({ key: "uploads/../secret.mp4" });
+    const extra = await request(app)
+      .post("/videos")
+      .send({ key: "uploads/abc/clip.mp4", extra: true });
+
+    expect(traversal.status).toBe(400);
+    expect(extra.status).toBe(400);
+    expect(traversal.body.error.code).toBe("VALIDATION_ERROR");
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("GET /videos/jobs/:jobId", () => {
@@ -61,5 +73,13 @@ describe("GET /videos/jobs/:jobId", () => {
 
     expect(response.status).toBe(404);
     expect(response.body.error.code).toBe("NOT_FOUND");
+  });
+
+  it("rejects an unsafe job id before querying the queue", async () => {
+    const response = await request(app).get("/videos/jobs/bad%20id");
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(getJobMock).not.toHaveBeenCalled();
   });
 });

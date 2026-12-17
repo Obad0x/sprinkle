@@ -130,4 +130,15 @@ describe("POST /assets/:id/access", () => {
     expect(response.status).toBe(503);
     expect(response.body.error.code).toBe("CLOUDFRONT_NOT_CONFIGURED");
   });
+
+  it("rejects unknown body fields", async () => {
+    const id = encodeURIComponent("uploads/id/photo.jpg");
+    const response = await request(app)
+      .post(`/assets/${id}/access`)
+      .send({ mode: "url", extra: true });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(signMock).not.toHaveBeenCalled();
+  });
 });

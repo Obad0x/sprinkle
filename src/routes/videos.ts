@@ -2,18 +2,23 @@ import { Router } from "express";
 import { z } from "zod";
 import { NotFoundError } from "../errors/notFoundError";
 import { enqueueVideoJob, getVideoJob } from "../services/videoQueue";
-import { parse } from "../validation";
+import { isUploadKey, parse } from "../validation";
 
-const createVideoSchema = z.object({
-  key: z
-    .string()
-    .min(1)
-    .regex(/^uploads\//, "key must be under uploads/"),
-});
+const createVideoSchema = z
+  .object({
+    key: z.string().refine(isUploadKey, "key must be a safe S3 key under uploads/"),
+  })
+  .strict();
 
-const jobParamsSchema = z.object({
-  jobId: z.string().min(1),
-});
+const jobParamsSchema = z
+  .object({
+    jobId: z
+      .string()
+      .min(1)
+      .max(128)
+      .regex(/^[A-Za-z0-9._-]+$/, "jobId contains invalid characters"),
+  })
+  .strict();
 
 export const videosRouter = Router();
 

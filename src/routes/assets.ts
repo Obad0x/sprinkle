@@ -6,24 +6,23 @@ import {
   MAX_ACCESS_EXPIRY_SECONDS,
   signAssetAccess,
 } from "../services/cloudfrontSigner";
-import { parse } from "../validation";
+import { isSafeObjectKey, parse } from "../validation";
 
 function isAssetKey(key: string): boolean {
-  if (!key.startsWith("uploads/") && !key.startsWith("videos/")) {
-    return false;
-  }
+  const allowedPrefix = key.startsWith("uploads/") || key.startsWith("videos/");
 
-  const segments = key.split("/");
-
-  return (
-    segments.length >= 3 &&
-    segments.every((segment) => segment.length > 0 && segment !== "." && segment !== "..")
-  );
+  return allowedPrefix && key.split("/").length >= 3 && isSafeObjectKey(key);
 }
 
-const accessParamsSchema = z.object({
-  id: z.string().min(1).refine(isAssetKey, "id must be an S3 key under uploads/ or videos/"),
-});
+const accessParamsSchema = z
+  .object({
+    id: z
+      .string()
+      .min(1)
+      .max(1024)
+      .refine(isAssetKey, "id must be a safe S3 key under uploads/ or videos/ with a folder"),
+  })
+  .strict();
 
 const accessBodySchema = z
   .object({
@@ -35,6 +34,7 @@ const accessBodySchema = z
       .max(MAX_ACCESS_EXPIRY_SECONDS)
       .default(DEFAULT_ACCESS_EXPIRY_SECONDS),
   })
+  .strict()
   .default({ mode: "url", expiresIn: DEFAULT_ACCESS_EXPIRY_SECONDS });
 
 export const assetsRouter = Router();
