@@ -179,4 +179,40 @@ describe("GET /images/*key", () => {
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
     expect(s3.calls()).toHaveLength(0);
   });
+
+  it("rejects bytes that are not a supported image even when the key looks like a jpg", async () => {
+    respondWith(Buffer.from("<html>this is not an image</html>"));
+
+    const response = await request(app).get("/images/uploads/pretend.jpg");
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("INVALID_IMAGE");
+  });
+
+  it("rejects an svg disguised as a png", async () => {
+    respondWith(
+      Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="red"/></svg>',
+      ),
+    );
+
+    const response = await request(app).get("/images/uploads/pretend.png?format=png");
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("INVALID_IMAGE");
+  });
+
+  it("accepts avif bytes based on their content, not the filename", async () => {
+    const avif = await sharp({
+      create: { width: 20, height: 10, channels: 3, background: { r: 10, g: 20, b: 30 } },
+    })
+      .avif()
+      .toBuffer();
+    respondWith(avif);
+
+    const response = await request(app).get("/images/uploads/photo.bin?format=jpeg");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toBe("image/jpeg");
+  });
 });

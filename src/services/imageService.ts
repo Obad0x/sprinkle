@@ -4,6 +4,7 @@ import { GetObjectCommand, NoSuchKey } from "@aws-sdk/client-s3";
 import sharp, { type Sharp } from "sharp";
 import { getConfig } from "../config";
 import { ImageTooLargeError } from "../errors/imageTooLargeError";
+import { InvalidImageError } from "../errors/invalidImageError";
 import { NotFoundError } from "../errors/notFoundError";
 import { getS3Client } from "./s3";
 import { UPLOAD_PREFIX } from "./uploadService";
@@ -18,6 +19,8 @@ export const IMAGE_CROPS = ["centre", "attention"] as const;
 export type ImageCrop = (typeof IMAGE_CROPS)[number];
 
 export const MAX_INPUT_PIXELS = 40_000_000;
+
+const ALLOWED_INPUT_FORMATS = ["jpeg", "png", "webp", "gif"];
 
 export interface ImageOptions {
   width?: number;
@@ -89,6 +92,14 @@ function isPixelLimitError(error: unknown): boolean {
   return error instanceof Error && /pixel limit/i.test(error.message);
 }
 
+function isAllowedInputImage(metadata: { format?: string; compression?: string }): boolean {
+  if (metadata.format === "heif") {
+    return metadata.compression === "av1";
+  }
+
+  return metadata.format !== undefined && ALLOWED_INPUT_FORMATS.includes(metadata.format);
+}
+
 function waitForFirstOutput(image: Sharp): Promise<void> {
   return new Promise((resolve, reject) => {
     const onReadable = (): void => {
@@ -134,7 +145,11 @@ export async function getImage(key: string, options: ImageOptions): Promise<Imag
   }
 
   const image = sharp({ limitInputPixels: MAX_INPUT_PIXELS }).rotate();
-  body.on("error", (error) => image.destroy(error));
+  let sourceError: unknown;
+  body.on("error", (error) => {
+    sourceError = error;
+    image.destroy(error);
+  });
 
   if (options.width !== undefined || options.height !== undefined) {
     image.resize({
@@ -161,16 +176,29 @@ export async function getImage(key: string, options: ImageOptions): Promise<Imag
   }
 
   body.pipe(image);
+  const outputReady = waitForFirstOutput(image);
+  outputReady.catch(() => undefined);
 
   try {
-    await waitForFirstOutput(image);
+    // Decode the real bytes instead of trusting the filename extension or declared content type.
+    const metadata = await image.metadata();
+    if (!isAllowedInputImage(metadata)) {
+      throw new InvalidImageError();
+    }
+    await outputReady;
   } catch (error) {
     body.destroy();
     image.destroy();
+    if (error instanceof InvalidImageError) {
+      throw error;
+    }
+    if (sourceError !== undefined) {
+      throw sourceError;
+    }
     if (isPixelLimitError(error)) {
       throw new ImageTooLargeError();
     }
-    throw error;
+    throw new InvalidImageError();
   }
 
   return {

@@ -58,6 +58,18 @@ describe("uploadService", () => {
     expect(upload.key).toMatch(/^uploads\/[0-9a-f-]{36}\/passwd$/);
   });
 
+  it("strips path separators and unsafe filename characters", async () => {
+    s3.on(CreateMultipartUploadCommand).resolves({ UploadId: "upload-1" });
+
+    const upload = await createUpload({
+      filename: "..\\..\\evil script;rm -rf.png",
+      contentType: "image/png",
+      size: 1024,
+    });
+
+    expect(upload.key).toMatch(/^uploads\/[0-9a-f-]{36}\/evil-script-rm-rf\.png$/);
+  });
+
   it("turns a missing upload into NotFoundError on list, complete and abort", async () => {
     s3.on(ListPartsCommand).rejects(new NoSuchUpload({ message: "gone", $metadata: {} }));
     s3.on(CompleteMultipartUploadCommand).rejects(

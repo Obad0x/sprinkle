@@ -30,6 +30,7 @@ export const ALLOWED_CONTENT_TYPES = [
 ] as const;
 
 export type CompletePart = { partNumber: number; etag: string };
+export type AllowedContentType = (typeof ALLOWED_CONTENT_TYPES)[number];
 
 export interface CreatedUpload {
   uploadId: string;
@@ -66,7 +67,7 @@ function toNotFound(error: unknown): unknown {
 
 export async function createUpload(input: {
   filename: string;
-  contentType: string;
+  contentType: AllowedContentType;
   size: number;
 }): Promise<CreatedUpload> {
   const { S3_BUCKET } = getConfig();
