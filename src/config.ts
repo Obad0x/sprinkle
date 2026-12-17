@@ -6,6 +6,10 @@ const envSchema = z.object({
   S3_BUCKET: z.string().min(1),
   S3_ENDPOINT: z.url().optional(),
   REDIS_URL: z.url().default("redis://localhost:6379"),
+  CLOUDFRONT_URL: z.url().optional(),
+  CLOUDFRONT_KEY_PAIR_ID: z.string().min(1).optional(),
+  CLOUDFRONT_PRIVATE_KEY: z.string().min(1).optional(),
+  CLOUDFRONT_COOKIE_DOMAIN: z.string().min(1).optional(),
 });
 
 export type Config = z.infer<typeof envSchema>;
