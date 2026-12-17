@@ -36,6 +36,6 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     return;
   }
 
-  logger.error({ err, requestId: res.locals.requestId, path: req.originalUrl }, "unhandled error");
+  logger.error({ err, requestId: res.locals.requestId, path: req.path }, "unhandled error");
   res.status(500).json({ error: { code: "INTERNAL_ERROR", message: "Something went wrong" } });
 }
