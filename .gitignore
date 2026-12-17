@@ -1,4 +1,16 @@
+# dependencies
 node_modules/
+
+# build output
 dist/
+
+# test coverage
 coverage/
+
+# logs
+*.log
+
+# local environment files
 .env
+.env.*
+!.env.example
