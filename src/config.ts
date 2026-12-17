@@ -10,6 +10,7 @@ const envSchema = z.object({
   CLOUDFRONT_KEY_PAIR_ID: z.string().min(1).optional(),
   CLOUDFRONT_PRIVATE_KEY: z.string().min(1).optional(),
   CLOUDFRONT_COOKIE_DOMAIN: z.string().min(1).optional(),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
 });
 
 export type Config = z.infer<typeof envSchema>;

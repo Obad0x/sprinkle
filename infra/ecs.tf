@@ -57,6 +57,7 @@ resource "aws_ecs_task_definition" "api" {
         { name = "CLOUDFRONT_URL", value = "https://${aws_cloudfront_distribution.media.domain_name}" },
         { name = "CLOUDFRONT_KEY_PAIR_ID", value = aws_cloudfront_public_key.media.id },
         { name = "CLOUDFRONT_PRIVATE_KEY", value = var.cloudfront_private_key },
+        { name = "TRUST_PROXY_HOPS", value = "1" },
       ]
 
       logConfiguration = {
