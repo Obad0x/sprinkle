@@ -1,8 +1,10 @@
 import { createApp } from "./app";
+import { loadConfig } from "./config";
+import { logger } from "./logger";
 
+const config = loadConfig();
 const app = createApp();
-const port = Number(process.env.PORT ?? 3000);
 
-app.listen(port, () => {
-  console.log(`listening on port ${port}`);
+app.listen(config.PORT, () => {
+  logger.info({ port: config.PORT }, "server listening");
 });
