@@ -1,5 +1,7 @@
 # sprinkle
 
+Live deployment: https://sprinkle-yryc.onrender.com
+
 A small media API I put together for uploading images and videos, transforming images on the
 fly, and transcoding video to HLS.
 
