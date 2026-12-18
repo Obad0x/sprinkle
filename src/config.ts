@@ -1,11 +1,17 @@
 import { z } from "zod";
 
 const envSchema = z.object({
-  PORT: z.coerce.number().int().positive().default(3000),
+  PORT: z.coerce.number().int().positive().max(65_535).default(3000),
   AWS_REGION: z.string().min(1),
   S3_BUCKET: z.string().min(1),
   S3_ENDPOINT: z.url().optional(),
-  REDIS_URL: z.url().default("redis://localhost:6379"),
+  REDIS_URL: z
+    .url()
+    .refine((value) => {
+      const protocol = new URL(value).protocol;
+      return protocol === "redis:" || protocol === "rediss:";
+    }, "REDIS_URL must use redis:// or rediss://")
+    .default("redis://localhost:6379"),
   CLOUDFRONT_URL: z.url().optional(),
   CLOUDFRONT_KEY_PAIR_ID: z.string().min(1).optional(),
   CLOUDFRONT_PRIVATE_KEY: z.string().min(1).optional(),

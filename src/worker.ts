@@ -2,11 +2,18 @@ import { Worker } from "bullmq";
 import type { Job } from "bullmq";
 import { logger } from "./logger";
 import { processVideoJob } from "./services/videoProcessor";
-import { VIDEO_QUEUE_NAME, createRedisConnection, type VideoJobData } from "./services/videoQueue";
+import {
+  REDIS_ERROR_LOG_INTERVAL_MS,
+  VIDEO_QUEUE_NAME,
+  createRedisConnectionOptions,
+  formatRedisTarget,
+  type VideoJobData,
+} from "./services/videoQueue";
 import { closeWorkerGracefully } from "./shutdown";
 
 export const VIDEO_JOB_TIMEOUT_MS = 15 * 60 * 1000;
 
+const redisTarget = formatRedisTarget();
 const shutdownController = new AbortController();
 
 async function processWithTimeout(job: Job<VideoJobData>): Promise<void> {
@@ -33,8 +40,14 @@ async function processWithTimeout(job: Job<VideoJobData>): Promise<void> {
 }
 
 const worker = new Worker<VideoJobData>(VIDEO_QUEUE_NAME, processWithTimeout, {
-  connection: createRedisConnection(),
+  connection: createRedisConnectionOptions("worker"),
   concurrency: 1,
+});
+
+logger.info({ queue: VIDEO_QUEUE_NAME, redis: redisTarget }, "video worker starting");
+
+worker.on("ready", () => {
+  logger.info({ queue: VIDEO_QUEUE_NAME, redis: redisTarget }, "video worker ready");
 });
 
 worker.on("completed", (job) => {
@@ -45,8 +58,18 @@ worker.on("failed", (job, error) => {
   logger.error({ jobId: job?.id, attemptsMade: job?.attemptsMade, err: error }, "video job failed");
 });
 
+let lastErrorLogAt = 0;
+
 worker.on("error", (error) => {
-  logger.error({ err: error }, "video worker error");
+  const now = Date.now();
+
+  if (now - lastErrorLogAt >= REDIS_ERROR_LOG_INTERVAL_MS) {
+    lastErrorLogAt = now;
+    logger.error(
+      { err: error, queue: VIDEO_QUEUE_NAME, redis: redisTarget },
+      "video worker error",
+    );
+  }
 });
 
 let shuttingDown = false;

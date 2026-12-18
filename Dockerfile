@@ -32,3 +32,12 @@ RUN apt-get update \
 USER node
 
 CMD ["node", "dist/worker.js"]
+
+# Render builds the final stage in a multi-stage Dockerfile and cannot select
+# a target stage. The API stage therefore inherits the worker image (including
+# FFmpeg) so the same image can run either command. Render's web service uses
+# this default command; the background worker overrides it with
+# `node dist/worker.js`.
+FROM worker AS api
+
+CMD ["node", "dist/server.js"]

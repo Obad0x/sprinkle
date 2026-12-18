@@ -4,10 +4,14 @@ import { logger } from "./logger";
 import { closeHttpServer } from "./shutdown";
 import { closeVideoQueue } from "./services/videoQueue";
 
+const HOST = "0.0.0.0";
+
 const config = getConfig();
 const app = createApp();
-const server = app.listen(config.PORT, () => {
-  logger.info({ port: config.PORT }, "server listening");
+const server = app.listen(config.PORT, HOST, () => {
+  const address = server.address();
+  const port = typeof address === "object" && address !== null ? address.port : config.PORT;
+  logger.info({ host: HOST, port }, "server listening");
 });
 
 let shuttingDown = false;

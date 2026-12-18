@@ -20,7 +20,6 @@ services:
   worker:
     build:
       context: .
-      target: worker
     command: ["node", "dist/worker.js"]
     environment:
       AWS_REGION: us-east-1
